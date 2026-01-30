@@ -1,0 +1,11 @@
+{
+  "files": {
+    "main.js": "/student-dashboard/static/js/main.9ad1a45b.js",
+    "static/media/logo.jpg": "/student-dashboard/static/media/logo.1e22011915e72545db76.jpg",
+    "index.html": "/student-dashboard/index.html",
+    "main.9ad1a45b.js.map": "/student-dashboard/static/js/main.9ad1a45b.js.map"
+  },
+  "entrypoints": [
+    "static/js/main.9ad1a45b.js"
+  ]
+}
