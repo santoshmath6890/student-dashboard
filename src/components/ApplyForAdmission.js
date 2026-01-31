@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { addDoc, collection } from "firebase/firestore";
 import { auth, db } from "../firebase";
 
+
 export default function ApplyForAdmission() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);

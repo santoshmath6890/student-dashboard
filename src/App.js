@@ -2,66 +2,110 @@ import React, { useState } from "react";
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  signOut
+  signInWithPopup,
+  signOut,
+  GoogleAuthProvider
 } from "firebase/auth";
-import { doc, setDoc, getDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db } from "./firebase";
+
+import background from "./assets/background.jpg";
 
 import StudentDashboard from "./dashboards/StudentDashboard";
 import TeacherDashboard from "./dashboards/TeacherDashboard";
 import AdminDashboard from "./dashboards/AdminDashboard";
 import SuperAdminDashboard from "./dashboards/SuperAdminDashboard";
 
-import logo from "./assets/logo.jpg";
+const googleProvider = new GoogleAuthProvider();
 
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [role, setRole] = useState(null);
+  const [isSignup, setIsSignup] = useState(false);
+
+  // login
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  /* ================= ROLE FETCH ================= */
+  // signup
+  const [fullName, setFullName] = useState("");
+  const [signupEmail, setSignupEmail] = useState("");
+  const [signupPassword, setSignupPassword] = useState("");
+  const [signupRole, setSignupRole] = useState("STUDENT");
+
+  /* ================= ROLE ================= */
 
   const fetchUserRole = async (uid) => {
     const snap = await getDoc(doc(db, "users", uid));
     return snap.exists() ? snap.data().role : "STUDENT";
   };
 
-  /* ================= AUTH ACTIONS ================= */
+  /* ================= LOGIN ================= */
 
   const login = async () => {
-    if (loading) return;
-    setLoading(true);
     try {
-      const cred = await signInWithEmailAndPassword(auth, email, password);
-      const userRole = await fetchUserRole(cred.user.uid);
-      setRole(userRole);
+      const cred = await signInWithEmailAndPassword(
+        auth,
+        email.trim().toLowerCase(),
+        password
+      );
+      setRole(await fetchUserRole(cred.user.uid));
       setLoggedIn(true);
-    } catch (e) {
-      alert(e.message);
-    } finally {
-      setLoading(false);
+    } catch {
+      alert("Invalid email or password");
     }
   };
 
-  const signup = async () => {
-    if (loading) return;
-    setLoading(true);
-    try {
-      const cred = await createUserWithEmailAndPassword(auth, email, password);
-      setLoggedIn(true);
-      setRole("STUDENT");
+  /* ================= GOOGLE ================= */
 
-      await setDoc(doc(db, "users", cred.user.uid), {
-        email,
+  const continueWithGoogle = async () => {
+    const res = await signInWithPopup(auth, googleProvider);
+    const ref = doc(db, "users", res.user.uid);
+    const snap = await getDoc(ref);
+
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        name: res.user.displayName,
+        email: res.user.email,
         role: "STUDENT",
+        provider: "google",
         createdAt: new Date().toISOString()
       });
+      setRole("STUDENT");
+    } else {
+      setRole(snap.data().role);
+    }
+
+    setLoggedIn(true);
+  };
+
+  /* ================= SIGNUP ================= */
+
+  const signup = async () => {
+    if (!fullName || !signupEmail || !signupPassword) {
+      alert("All fields are required");
+      return;
+    }
+
+    try {
+      const cred = await createUserWithEmailAndPassword(
+        auth,
+        signupEmail.trim().toLowerCase(),
+        signupPassword
+      );
+
+      await setDoc(doc(db, "users", cred.user.uid), {
+        name: fullName,
+        email: signupEmail,
+        role: signupRole,
+        provider: "password",
+        createdAt: new Date().toISOString()
+      });
+
+      setRole(signupRole);
+      setLoggedIn(true);
     } catch (e) {
       alert(e.message);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -69,76 +113,119 @@ export default function App() {
     await signOut(auth);
     setLoggedIn(false);
     setRole(null);
-    setEmail("");
-    setPassword("");
   };
 
-  /* ================= LOGIN PAGE ================= */
+  /* ================= AUTH CARD ================= */
 
-  if (!loggedIn) {
+  const AuthCard = ({ children }) => (
+    <div style={styles.card}>
+      {children}
+    </div>
+  );
+
+  /* ================= SIGNUP PAGE ================= */
+
+  if (!loggedIn && isSignup) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-orange-100 to-white px-4">
-        <div className="bg-white rounded-3xl shadow-xl w-full max-w-sm p-8">
-          
-          {/* LOGO */}
-          <div className="flex justify-center mb-4">
-            <img src={logo} alt="Institute Logo" className="h-16" />
-          </div>
+      <div style={styles.page}>
+        <div style={styles.leftPanel}>
+          <AuthCard>
+            <h2>Create an account</h2>
+            <p style={styles.subtitle}>Sign up to get started</p>
 
-          {/* TITLE */}
-          <h1 className="text-2xl font-bold text-center text-gray-800">
-            Student / Staff Login
-          </h1>
-          <p className="text-sm text-gray-500 text-center mb-6">
-            Sign in with your registered email
-          </p>
+            <label>Full Name</label>
+            <input
+              style={styles.input}
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+            />
 
-          {/* EMAIL */}
-          <input
-            type="email"
-            placeholder="Email address"
-            className="w-full border border-gray-300 p-3 rounded-xl mb-3 focus:outline-none focus:ring-2 focus:ring-orange-400"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
+            <label>Email</label>
+            <input
+              style={styles.input}
+              value={signupEmail}
+              onChange={(e) => setSignupEmail(e.target.value)}
+            />
 
-          {/* PASSWORD */}
-          <input
-            type="password"
-            placeholder="Password"
-            className="w-full border border-gray-300 p-3 rounded-xl mb-5 focus:outline-none focus:ring-2 focus:ring-orange-400"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+            <label>Password</label>
+            <input
+              type="password"
+              style={styles.input}
+              value={signupPassword}
+              onChange={(e) => setSignupPassword(e.target.value)}
+            />
 
-          {/* LOGIN BUTTON */}
-          <button
-            onClick={login}
-            disabled={loading}
-            className="w-full bg-orange-500 hover:bg-orange-600 transition text-white py-3 rounded-xl font-medium mb-3 disabled:opacity-60"
-          >
-            {loading ? "Signing in..." : "Login"}
-          </button>
+            <label>Role</label>
+            <select
+              style={styles.input}
+              value={signupRole}
+              onChange={(e) => setSignupRole(e.target.value)}
+            >
+              <option value="STUDENT">Student</option>
+              <option value="TEACHER">Teacher</option>
+            </select>
 
-          {/* SIGNUP */}
-          <button
-            onClick={signup}
-            disabled={loading}
-            className="w-full bg-gray-900 hover:bg-black transition text-white py-3 rounded-xl font-medium"
-          >
-            Create Student Account
-          </button>
+            <button style={styles.primaryBtn} onClick={signup}>
+              Sign up
+            </button>
 
-          {/* FOOTER */}
-          <p className="text-xs text-gray-400 text-center mt-6">
-            © {new Date().getFullYear()} Tech Mantra Institute
-          </p>
+            <p style={styles.switch}>
+              Already have an account?{" "}
+              <span onClick={() => setIsSignup(false)} style={styles.link}>
+                Log in
+              </span>
+            </p>
+          </AuthCard>
         </div>
       </div>
     );
   }
 
-  /* ================= ROLE ROUTING ================= */
+  /* ================= LOGIN PAGE ================= */
+
+  if (!loggedIn) {
+    return (
+      <div style={styles.page}>
+        <div style={styles.leftPanel}>
+          <AuthCard>
+            <label>Email</label>
+            <input
+              style={styles.input}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+
+            <label>Password</label>
+            <input
+              type="password"
+              style={styles.input}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+
+            <button style={styles.primaryBtn} onClick={login}>
+              Sign in
+            </button>
+
+            <button style={styles.googleBtn} onClick={continueWithGoogle}>
+              Continue with Google
+            </button>
+
+            <div style={styles.divider}>OR</div>
+
+            <p style={styles.switch}>
+              Don’t have an account?{" "}
+              <span onClick={() => setIsSignup(true)} style={styles.link}>
+                Sign up
+              </span>
+            </p>
+          </AuthCard>
+        </div>
+      </div>
+    );
+  }
+
+  /* ================= DASHBOARDS ================= */
 
   switch (role) {
     case "STUDENT":
@@ -153,3 +240,84 @@ export default function App() {
       return null;
   }
 }
+
+/* ================= STYLES ================= */
+
+const styles = {
+  page: {
+    minHeight: "100vh",
+    backgroundImage: `url(${background})`,
+    backgroundSize: "cover",
+    backgroundPosition: "center",
+    display: "flex"
+  },
+
+  /* LEFTMOST PANE */
+  leftPanel: {
+    width: 460,
+    minHeight: "100vh",
+    background: "rgba(255,255,255,0.96)",
+    boxShadow: "10px 0 30px rgba(0,0,0,0.25)",
+
+    /* 🔥 KEY PART */
+    display: "flex",
+    alignItems: "center",       // vertical centering
+    justifyContent: "flex-start",
+    paddingLeft: 32
+  },
+
+  /* LOGIN CARD */
+  card: {
+    maxWidth: 360,
+    width: "100%"
+  },
+
+  subtitle: {
+    marginBottom: 24,
+    color: "#6b7280"
+  },
+
+  input: {
+    width: "100%",
+    padding: 12,
+    borderRadius: 10,
+    border: "1px solid #e5e7eb",
+    marginBottom: 18
+  },
+
+  primaryBtn: {
+    width: "100%",
+    padding: 14,
+    borderRadius: 12,
+    background: "#000",
+    color: "#fff",
+    border: "none",
+    marginBottom: 14,
+    cursor: "pointer"
+  },
+
+  googleBtn: {
+    width: "100%",
+    padding: 14,
+    borderRadius: 12,
+    border: "1px solid #e5e7eb",
+    background: "#fff",
+    cursor: "pointer",
+    marginBottom: 14
+  },
+
+  divider: {
+    textAlign: "center",
+    margin: "20px 0",
+    color: "#6b7280"
+  },
+
+  switch: {
+    textAlign: "center"
+  },
+
+  link: {
+    color: "#2563eb",
+    cursor: "pointer"
+  }
+};

@@ -1,13 +1,12 @@
 import { useState } from "react";
 import SidebarLayout from "../components/SidebarLayout";
-import ApplyForAdmission from "../components/ApplyForAdmission";
 import StudentApplicationStatus from "../components/StudentApplicationStatus";
 
 export default function StudentDashboard({ onLogout }) {
   const tabs = [
-    "Apply for Admission",
     "Application Status"
   ];
+
   const [activeTab, setActiveTab] = useState(tabs[0]);
 
   return (
@@ -18,8 +17,8 @@ export default function StudentDashboard({ onLogout }) {
       setActiveTab={setActiveTab}
       onLogout={onLogout}
     >
-      {activeTab === "Apply for Admission" && <ApplyForAdmission />}
       {activeTab === "Application Status" && <StudentApplicationStatus />}
+
       {(activeTab === "Courses" ||
         activeTab === "Exams" ||
         activeTab === "Classes") && (
