@@ -1,11 +1,11 @@
 {
   "files": {
-    "main.js": "/student-dashboard/static/js/main.9ad1a45b.js",
-    "static/media/logo.jpg": "/student-dashboard/static/media/logo.1e22011915e72545db76.jpg",
+    "main.js": "/student-dashboard/static/js/main.985a6c63.js",
+    "static/media/background.jpg": "/student-dashboard/static/media/background.3bb20c5fabc0657f8c9a.jpg",
     "index.html": "/student-dashboard/index.html",
-    "main.9ad1a45b.js.map": "/student-dashboard/static/js/main.9ad1a45b.js.map"
+    "main.985a6c63.js.map": "/student-dashboard/static/js/main.985a6c63.js.map"
   },
   "entrypoints": [
-    "static/js/main.9ad1a45b.js"
+    "static/js/main.985a6c63.js"
   ]
 }
